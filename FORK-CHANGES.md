@@ -19,6 +19,7 @@ every row says how we know it still works.
 | S-005 | Tests and builds our image from `sage` (`.github/workflows/sage-image.yml`), published as `ghcr.io/vinneyj/wger-server:sage-<commit>` for homelab | Active | `[S-005]` | `wger/core/tests/test_sage_image.py` | Ours only |
 | S-006 | Provisioning API gives out the API key of a user the service account created (`POST /api/v2/provisioning/user/<id>/api-key/`), so Sage can coach gym members who join with a code | Active | `[S-006]` | `wger/core/tests/test_provisioning_api.py` | Could be offered upstream (with S-002) |
 | S-007 | `api/v2/userprofile/` reads and writes the member's `first_name` and `last_name` (on the user), so apps can edit names | Active | `[S-007]` | `wger/core/tests/test_user_profile_api.py` | Could be offered upstream |
+| S-008 | Provisioning API says which of a list of user IDs no longer exist (`POST /api/v2/provisioning/user/gone/`), so Sage can delete its own copy of a member's data after they delete their wger account | Active | `[S-008]` | `wger/core/tests/test_provisioning_api.py` | Could be offered upstream (with S-002) |
 
 **Status** is one of:
 - `Active`: on the branch; the upgrade script and tests make sure it stays.

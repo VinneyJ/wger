@@ -211,6 +211,27 @@ class ProvisionedUserViewSet(
         token, _ = Token.objects.get_or_create(user=self.get_object())
         return Response({'key': token.key})
 
+    # [S-008]
+    @action(detail=False, methods=['post'])
+    def gone(self, request):
+        """
+        POST ``{"ids": [<user id>, ...]}`` (at most 1000): which of these users no longer
+        exist, so the service can delete its own copy of their data. Says nothing else about
+        any account, and covers accounts the service did not create (members can delete
+        their account in wger itself).
+        """
+        ids = request.data.get('ids') if isinstance(request.data, dict) else None
+        if (
+            not isinstance(ids, list)
+            or len(ids) > 1000
+            or not all(type(i) is int and i > 0 for i in ids)
+        ):
+            return Response(
+                {'ids': ['A list of up to 1000 user IDs.']}, status=status.HTTP_400_BAD_REQUEST
+            )
+        found = set(User.objects.filter(pk__in=ids).values_list('pk', flat=True))
+        return Response({'gone': sorted(set(ids) - found)})
+
     def _set_active(self, active):
         user = self.get_object()
         if user.is_active != active:

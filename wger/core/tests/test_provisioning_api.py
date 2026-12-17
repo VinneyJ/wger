@@ -307,3 +307,39 @@ class ProvisioningGymTestCase(ProvisioningBase):
 
     def test_remove_non_member_is_not_found(self):
         self.assertEqual(self.client.delete(self.members_url(1, self.member.pk)).status_code, 404)
+
+
+# [S-008]
+class ProvisioningGoneTestCase(ProvisioningBase):
+    gone_url = reverse('provisioning-user-gone')
+
+    def ask(self, ids):
+        return self.client.post(self.gone_url, {'ids': ids}, content_type='application/json')
+
+    def test_needs_the_provisioning_flag(self):
+        self.assertIn(self.ask([1]).status_code, (401, 403))
+        self.user_login('admin')
+        self.assertEqual(self.ask([1]).status_code, 403)
+
+    def test_lists_only_deleted_users_including_ones_it_did_not_create(self):
+        self.user_login('test')
+        demo = User.objects.get(username='demo')
+        trainer = User.objects.get(username='trainer1')
+        removed = User.objects.get(username='trainer2')
+        removed_id = removed.pk
+        removed.delete()
+
+        response = self.ask([demo.pk, trainer.pk, removed_id, 999999])
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'gone': [removed_id, 999999]})
+
+    def test_rejects_bad_input(self):
+        self.user_login('test')
+        for ids in (None, 'abc', [1, 'x'], [True], [0], [-3], list(range(1, 1002))):
+            with self.subTest(ids=ids):
+                self.assertEqual(self.ask(ids).status_code, 400)
+
+    def test_empty_list(self):
+        self.user_login('test')
+        self.assertEqual(self.ask([]).json(), {'gone': []})
